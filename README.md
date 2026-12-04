@@ -18,6 +18,16 @@ dotnet test --configuration Release --no-build -p:CollectCoverage=true
 - İlk damga hemen kabul edilir. Kabul edilen her alışveriş bir damga kazandırır. Son kabul edilen damgadan itibaren 60 saniye dolduğunda yeni damga alınabilir. Daha erken denemelerde `CooldownActive` döner.
 - Her beş geçerli damga bir ücretsiz kahve hakkı kazandırır. Kullanılmayan haklar süresiz birikir. Artan damgalar bir sonraki ödüle sayılır.
 - `RedeemReward()`, damga cooldown'ı sürerken de bir kahve hakkı kullanır. Başarılı kullanım yalnızca ödül bakiyesini değiştirir. Bakiye boşsa `NoRewardAvailable` döner. Her iki metot da kartı yalnızca başarılı işlemlerde günceller.
+- 
+## Teknik kararlar
+
+- İş kurallarını altyapıdan bağımsız tutmak için domain odaklı, minimal bir mimari tercih ettim.
+- Zaman bağımlılığını kontrol edebilmek ve gerçek zamanlı bekleme olmadan test yazabilmek için TimeProvider kullandım.
+- Sistem saati değişikliklerinden etkilenmemek için monotonik zaman ölçümünü tercih ettim.
+- Eş zamanlı işlemlerde veri bütünlüğünü korumak için kart bazlı kilitleme mekanizması kullandım.
+- Kullanılmayan kahve haklarının biriktirilebilmesini ve kalan damgaların korunmasını tercih ettim.
+- Testlerin yalnızca kapsamını değil, hata yakalama kabiliyetini de değerlendirmek için mutation testing uyguladım.
+- Çözümün kapsamıyla orantılı kalmak adına gereksiz soyutlamalardan ve harici domain bağımlılıklarından kaçındım.
 
 ## Tasarım ve sınırlamalar
 
