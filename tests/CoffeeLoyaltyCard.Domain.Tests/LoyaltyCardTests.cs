@@ -78,22 +78,14 @@ public class LoyaltyCardTests
     public async Task EarnStamp_AllowsOnlyOneConcurrentAttemptOnTheSameCard()
     {
         var card = new LoyaltyCard(new FakeTimeProvider());
-        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        async Task<EarnStampResult> AttemptAsync()
-        {
-            await start.Task;
-            return card.EarnStamp();
-        }
+        var (first, second) = await ConcurrentOperations.RunTogetherAsync(card.EarnStamp, card.EarnStamp);
 
-        var firstAttempt = AttemptAsync();
-        var secondAttempt = AttemptAsync();
-        start.SetResult();
-        var results = await Task.WhenAll(firstAttempt, secondAttempt);
-
-        Assert.Contains(EarnStampResult.Earned, results);
-        Assert.Contains(EarnStampResult.CooldownActive, results);
+        Assert.Contains(EarnStampResult.Earned, new[] { first, second });
+        Assert.Contains(EarnStampResult.CooldownActive, new[] { first, second });
         Assert.Equal(1, card.StampCount);
+        Assert.Equal(1, card.StampsTowardNextReward);
+        Assert.Equal(0, card.AvailableRewardCount);
     }
 
     [Fact]

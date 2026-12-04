@@ -126,22 +126,76 @@ public class LoyaltyCardRewardTests
         var clock = new FakeTimeProvider();
         var card = new LoyaltyCard(clock);
         EarnStamps(card, clock, 5);
-        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        async Task<RedeemRewardResult> AttemptAsync()
-        {
-            await start.Task;
-            return card.RedeemReward();
-        }
+        var (first, second) = await ConcurrentOperations.RunTogetherAsync(card.RedeemReward, card.RedeemReward);
 
-        var firstAttempt = AttemptAsync();
-        var secondAttempt = AttemptAsync();
-        start.SetResult();
-        var results = await Task.WhenAll(firstAttempt, secondAttempt);
-
-        Assert.Contains(RedeemRewardResult.Redeemed, results);
-        Assert.Contains(RedeemRewardResult.NoRewardAvailable, results);
+        Assert.Contains(RedeemRewardResult.Redeemed, new[] { first, second });
+        Assert.Contains(RedeemRewardResult.NoRewardAvailable, new[] { first, second });
+        Assert.Equal(5, card.StampCount);
+        Assert.Equal(0, card.StampsTowardNextReward);
         Assert.Equal(0, card.AvailableRewardCount);
+    }
+
+    [Fact]
+    public async Task ConcurrentFifthStampAndRedemption_FollowOneValidOrder()
+    {
+        var clock = new FakeTimeProvider();
+        var card = new LoyaltyCard(clock);
+        EarnStamps(card, clock, 4);
+        clock.Advance(StampInterval);
+
+        var (stamp, redemption) = await ConcurrentOperations.RunTogetherAsync(card.EarnStamp, card.RedeemReward);
+
+        Assert.Equal(EarnStampResult.Earned, stamp);
+        Assert.Equal(5, card.StampCount);
+        Assert.Equal(0, card.StampsTowardNextReward);
+        Assert.Contains((redemption, card.AvailableRewardCount), new[]
+        {
+            (RedeemRewardResult.Redeemed, 0),
+            (RedeemRewardResult.NoRewardAvailable, 1)
+        });
+    }
+
+    [Fact]
+    public async Task ConcurrentStampAndRedemption_PreserveBothSuccessfulUpdates()
+    {
+        var clock = new FakeTimeProvider();
+        var card = new LoyaltyCard(clock);
+        EarnStamps(card, clock, 9);
+        clock.Advance(StampInterval);
+
+        var (stamp, redemption) = await ConcurrentOperations.RunTogetherAsync(card.EarnStamp, card.RedeemReward);
+
+        Assert.Equal(EarnStampResult.Earned, stamp);
+        Assert.Equal(RedeemRewardResult.Redeemed, redemption);
+        Assert.Equal(10, card.StampCount);
+        Assert.Equal(0, card.StampsTowardNextReward);
+        Assert.Equal(1, card.AvailableRewardCount);
+    }
+
+    [Fact]
+    public async Task ConcurrentRejectedStampAndRedemption_PreserveStateAndCooldown()
+    {
+        var clock = new FakeTimeProvider();
+        var card = new LoyaltyCard(clock);
+        EarnStamps(card, clock, 4);
+        var halfCooldown = TimeSpan.FromSeconds(30);
+        clock.Advance(halfCooldown);
+
+        var (stamp, redemption) = await ConcurrentOperations.RunTogetherAsync(card.EarnStamp, card.RedeemReward);
+
+        Assert.Equal(EarnStampResult.CooldownActive, stamp);
+        Assert.Equal(RedeemRewardResult.NoRewardAvailable, redemption);
+        Assert.Equal(4, card.StampCount);
+        Assert.Equal(4, card.StampsTowardNextReward);
+        Assert.Equal(0, card.AvailableRewardCount);
+
+        clock.Advance(halfCooldown);
+
+        Assert.Equal(EarnStampResult.Earned, card.EarnStamp());
+        Assert.Equal(5, card.StampCount);
+        Assert.Equal(0, card.StampsTowardNextReward);
+        Assert.Equal(1, card.AvailableRewardCount);
     }
 
     private static void EarnStamps(LoyaltyCard card, FakeTimeProvider clock, int count)
