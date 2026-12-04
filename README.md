@@ -1,6 +1,7 @@
 # Coffee Loyalty Card
 
-C# ile geliştirilmiş, .NET 10 LTS hedefleyen ve bellekte çalışan bir teknik mülakat çalışması. Çözüm, bir domain class library ve bir xUnit test projesinden oluşur.
+C# ve .NET 10 LTS ile geliştirilmiş, bir kafenin müşteri sadakat programına ilişkin iş kurallarını yöneten bağımsız bir domain kütüphanesidir.
+Projenin temel amacı, iş mantığını altyapıdan bağımsız tutarak güvenilir, test edilebilir ve farklı sistemlere entegre edilebilir bir çözüm sunmaktır.
 
 ## Build ve test
 
@@ -12,13 +13,31 @@ dotnet build --configuration Release --no-restore --warnaserror
 dotnet test --configuration Release --no-build -p:CollectCoverage=true
 ```
 
+## Kullanım örneği
+
+```csharp
+using CoffeeLoyaltyCard.Domain;
+
+var card = new LoyaltyCard(TimeProvider.System);
+
+card.EarnStamp(); // İlk damga kazanılır.
+card.EarnStamp(); // Cooldown nedeniyle reddedilir.
+
+var stamps = card.StampCount;
+var rewards = card.AvailableRewardCount;
+
+card.RedeemReward(); // Ödül bulunmadığı için reddedilir.
+```
+
+Her beş geçerli damgada bir ücretsiz kahve hakkı kazanılır. Tüm iş kuralları xUnit testleriyle doğrulanmaktadır.
+
 ## Kurallar ve varsayımlar
 
 - Her `LoyaltyCard` örneği boş başlar. Kart kimliğini yönetmek, alışverişi doğrulamak ve koşulları sağlayan her alışveriş için `EarnStamp()` metodunu bir kez çağırmak, çağıran kodun sorumluluğudur.
 - İlk damga hemen kabul edilir. Kabul edilen her alışveriş bir damga kazandırır. Son kabul edilen damgadan itibaren 60 saniye dolduğunda yeni damga alınabilir. Daha erken denemelerde `CooldownActive` döner.
 - Her beş geçerli damga bir ücretsiz kahve hakkı kazandırır. Kullanılmayan haklar süresiz birikir. Artan damgalar bir sonraki ödüle sayılır.
 - `RedeemReward()`, damga cooldown'ı sürerken de bir kahve hakkı kullanır. Başarılı kullanım yalnızca ödül bakiyesini değiştirir. Bakiye boşsa `NoRewardAvailable` döner. Her iki metot da kartı yalnızca başarılı işlemlerde günceller.
-- 
+ 
 ## Teknik kararlar
 
 - İş kurallarını altyapıdan bağımsız tutmak için domain odaklı, minimal bir mimari tercih ettim.
