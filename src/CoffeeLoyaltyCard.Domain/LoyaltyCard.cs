@@ -2,6 +2,7 @@ namespace CoffeeLoyaltyCard.Domain;
 
 public sealed class LoyaltyCard
 {
+    private const int StampsPerReward = 5;
     private static readonly TimeSpan StampCooldown = TimeSpan.FromSeconds(60);
 
     private readonly Lock _gate = new();
@@ -25,6 +26,10 @@ public sealed class LoyaltyCard
             }
         }
     }
+
+    public int AvailableRewardCount => StampCount / StampsPerReward;
+
+    public int StampsTowardNextReward => StampCount % StampsPerReward;
 
     public EarnStampResult EarnStamp()
     {
