@@ -1,18 +1,10 @@
 # Coffee Loyalty Card
 
-A technical interview exercise for a coffee loyalty card. The C# domain library models stamp earning with a 60-second cooldown per card. `EarnStamp()` returns `Earned` or `CooldownActive`. The cooldown uses elapsed `TimeProvider` timestamps from the last successful stamp.
-
-Every five valid stamps earn one free coffee. `StampCount` is the total number of valid stamps, `StampsTowardNextReward` is the remainder after counting full groups of five, and `AvailableRewardCount` counts unused rewards.
-
-`RedeemReward()` consumes one free coffee and returns `Redeemed` or `NoRewardAvailable`. Unused rewards accumulate indefinitely. A successful `EarnStamp()` is the only operation that updates stamp progress and starts a cooldown.
-
-The xUnit suite uses `FakeTimeProvider` to cover cooldown and reward boundaries, repeated rejections, concurrent attempts, card isolation, and redemption after long periods.
+An in-memory technical interview exercise in C# targeting .NET 10 LTS. The solution contains a domain class library and an xUnit test project.
 
 ## Build and test
 
-Install a stable .NET 10 SDK. `global.json` accepts 10.0.100 and later .NET 10 SDK versions.
-
-Run these commands from the repository root. GitHub Actions runs the same commands on pushes and pull requests.
+Install a stable .NET 10 SDK. Run these commands from the repository root. GitHub Actions uses the same commands on pushes and pull requests.
 
 ```sh
 dotnet restore
@@ -20,11 +12,32 @@ dotnet build --configuration Release --no-restore --warnaserror
 dotnet test --configuration Release --no-build -p:CollectCoverage=true
 ```
 
-Coverlet measures only `CoffeeLoyaltyCard.Domain`, requires 100% line and branch coverage, and writes `coverage.cobertura.xml` to the test project's `TestResults` directory.
+## Rules and assumptions
 
-## Mutation testing
+- Each `LoyaltyCard` instance starts empty. The caller owns card identity and purchase validation and calls `EarnStamp()` once per qualifying purchase.
+- The first stamp is accepted immediately. Each accepted purchase adds one stamp. A stamp is eligible once 60 seconds have elapsed since the last accepted stamp. Earlier attempts return `CooldownActive`.
+- Each group of five accepted stamps earns one free coffee. Unused rewards accumulate without expiry, and extra stamps count toward the next reward.
+- `RedeemReward()` consumes one available coffee, including during the stamp cooldown. It changes only the reward balance. An empty balance returns `NoRewardAvailable`. Both commands reject before writing to the card.
 
-Run these commands from the repository root to use the pinned Stryker.NET tool.
+## Design and limits
+
+The card stores accepted stamps and redeemed rewards. It derives the available balance and stamp progress from those counters, so each has a single source of truth. A private lock per card serializes commands and protects individual reads. Separate property reads can observe different operations under contention. State lives in the current process for the lifetime of the card instance.
+
+Use `TimeProvider.System` for normal execution. The cooldown relies on monotonic timestamps from the supplied `TimeProvider`. Tests advance `FakeTimeProvider` explicitly and use a barrier to coordinate concurrent attempts.
+
+## Verified results
+
+| Local check | Result |
+| --- | --- |
+| Release build with SDK 10.0.201 | 0 warnings, 0 errors |
+| xUnit | 30 passed |
+| Coverlet domain line coverage | 100% (29/29) |
+| Coverlet domain branch coverage | 100% (6/6) |
+| Stryker.NET mutation score | 93.33% (14/15 tested mutants killed) |
+
+Coverlet enforces both 100% thresholds and writes `coverage.cobertura.xml` to the test project's `TestResults` directory. The results above come from local runs.
+
+Run mutation testing on demand from the repository root.
 
 ```sh
 dotnet tool restore
@@ -32,10 +45,8 @@ cd tests/CoffeeLoyaltyCard.Domain.Tests
 dotnet stryker --configuration Release --reporter progress --reporter json
 ```
 
-The JSON report is written to `StrykerOutput/<timestamp>/reports/mutation-report.json` in the test project. The quality review killed 14 of 15 tested mutants (93.33%), including changes to the cooldown boundary, reward and remainder calculations, and reward redemption. Stryker skipped eight overlapping block removals and classified two candidates as compile errors.
+The JSON report is under `StrykerOutput` in the test project. Tests caught changes to the cooldown boundary, stamp and reward calculations, and redemption. The score includes one surviving mutation that removes the checked increment. Its effect appears at integer overflow, after more than two billion successful stamp operations through the public model.
 
-The surviving mutation removes `checked` from the stamp increment. It changes overflow behavior at `int.MaxValue`, which takes more than two billion successful stamp operations to reach through the public model. The raw score includes this survivor.
+## AI use
 
-## AI usage
-
-OpenAI Codex assisted with repository setup, CI configuration, stamp and reward rules, test-driven development, documentation, and quality checks.
+OpenAI Codex scaffolded the solution and Git repository from the supplied requirements, wrote the domain code and xUnit tests in test-first cycles, and added the concurrency and CI checks. It ran the local build, tests, coverage, and mutation checks and prepared this README and the handoff review.
