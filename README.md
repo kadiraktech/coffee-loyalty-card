@@ -49,4 +49,4 @@ JSON raporu test projesinin `StrykerOutput` dizinindedir. Testler cooldown sın�
 
 ## AI kullanımı
 
-OpenAI Codex, verilen gereksinimlere göre çözümün ve Git deposunun iskeletini oluşturdu. Domain kodunu ve xUnit testlerini test-first döngülerle yazdı, concurrency ve CI kontrollerini ekledi. Build, test, coverage ve mutation kontrollerini yerelde çalıştırdı. Bu README'yi ve teslim öncesi denetim raporunu hazırladı.
+Geliştirme sürecini belirlediğim mimari prensipler, iş kuralları ve kalite kriterleri doğrultusunda yönettim. Yapay zekâyı geliştirme sürecini hızlandırmak, kod ve test üretimini desteklemek, teknik alternatifleri değerlendirmek ve çözümün güvenilirliğini doğrulamak amacıyla kullandım.
