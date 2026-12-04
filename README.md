@@ -2,9 +2,11 @@
 
 A technical interview exercise for a coffee loyalty card. The C# domain library models stamp earning with a 60-second cooldown per card. `EarnStamp()` returns `Earned` or `CooldownActive`. The cooldown uses elapsed `TimeProvider` timestamps from the last successful stamp.
 
-Every five valid stamps earn one free coffee. `StampCount` is the total number of valid stamps, `StampsTowardNextReward` is the progress from the remainder, and `AvailableRewardCount` is the reward balance.
+Every five valid stamps earn one free coffee. `StampCount` is the total number of valid stamps, `StampsTowardNextReward` is the remainder after counting full groups of five, and `AvailableRewardCount` counts unused rewards.
 
-The xUnit suite uses `FakeTimeProvider` for cooldown boundaries, repeated rejections, concurrent attempts, and card isolation.
+`RedeemReward()` consumes one free coffee and returns `Redeemed` or `NoRewardAvailable`. Unused rewards accumulate indefinitely. A successful `EarnStamp()` is the only operation that updates stamp progress and starts a cooldown.
+
+The xUnit suite uses `FakeTimeProvider` to cover cooldown and reward boundaries, repeated rejections, concurrent attempts, card isolation, and redemption after long periods.
 
 ## Build and test
 
@@ -17,8 +19,6 @@ dotnet restore
 dotnet build --configuration Release --no-restore
 dotnet test --configuration Release --no-build
 ```
-
-Reward redemption is deferred to a later phase.
 
 ## AI usage
 

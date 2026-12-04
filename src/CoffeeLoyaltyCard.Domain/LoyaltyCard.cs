@@ -8,6 +8,7 @@ public sealed class LoyaltyCard
     private readonly Lock _gate = new();
     private readonly TimeProvider _timeProvider;
     private int _stampCount;
+    private int _redeemedRewardCount;
     private long? _lastSuccessfulStampTimestamp;
 
     public LoyaltyCard(TimeProvider timeProvider)
@@ -27,7 +28,16 @@ public sealed class LoyaltyCard
         }
     }
 
-    public int AvailableRewardCount => StampCount / StampsPerReward;
+    public int AvailableRewardCount
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return EarnedRewardCount - _redeemedRewardCount;
+            }
+        }
+    }
 
     public int StampsTowardNextReward => StampCount % StampsPerReward;
 
@@ -47,4 +57,20 @@ public sealed class LoyaltyCard
             return EarnStampResult.Earned;
         }
     }
+
+    public RedeemRewardResult RedeemReward()
+    {
+        lock (_gate)
+        {
+            if (_redeemedRewardCount == EarnedRewardCount)
+            {
+                return RedeemRewardResult.NoRewardAvailable;
+            }
+
+            _redeemedRewardCount++;
+            return RedeemRewardResult.Redeemed;
+        }
+    }
+
+    private int EarnedRewardCount => _stampCount / StampsPerReward;
 }
