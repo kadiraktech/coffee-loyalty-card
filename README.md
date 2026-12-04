@@ -22,6 +22,20 @@ dotnet test --configuration Release --no-build -p:CollectCoverage=true
 
 Coverlet measures only `CoffeeLoyaltyCard.Domain`, requires 100% line and branch coverage, and writes `coverage.cobertura.xml` to the test project's `TestResults` directory.
 
+## Mutation testing
+
+Run these commands from the repository root to use the pinned Stryker.NET tool.
+
+```sh
+dotnet tool restore
+cd tests/CoffeeLoyaltyCard.Domain.Tests
+dotnet stryker --configuration Release --reporter progress --reporter json
+```
+
+The JSON report is written to `StrykerOutput/<timestamp>/reports/mutation-report.json` in the test project. The quality review killed 14 of 15 tested mutants (93.33%), including changes to the cooldown boundary, reward and remainder calculations, and reward redemption. Stryker skipped eight overlapping block removals and classified two candidates as compile errors.
+
+The surviving mutation removes `checked` from the stamp increment. It changes overflow behavior at `int.MaxValue`, which takes more than two billion successful stamp operations to reach through the public model. The raw score includes this survivor.
+
 ## AI usage
 
-OpenAI Codex assisted with repository setup, CI configuration, stamp and reward rules, test-driven development, documentation, and local verification.
+OpenAI Codex assisted with repository setup, CI configuration, stamp and reward rules, test-driven development, documentation, and quality checks.

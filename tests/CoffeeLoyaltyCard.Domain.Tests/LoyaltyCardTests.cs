@@ -5,6 +5,12 @@ namespace CoffeeLoyaltyCard.Domain.Tests;
 public class LoyaltyCardTests
 {
     [Fact]
+    public void Constructor_RejectsNullTimeProvider()
+    {
+        Assert.Throws<ArgumentNullException>("timeProvider", () => new LoyaltyCard(null!));
+    }
+
+    [Fact]
     public void EarnStamp_AddsOneStampToAnEmptyCard()
     {
         var card = new LoyaltyCard(new FakeTimeProvider());
