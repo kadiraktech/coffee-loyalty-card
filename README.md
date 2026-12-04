@@ -1,6 +1,8 @@
 # Coffee Loyalty Card
 
-A technical interview exercise for a coffee loyalty card. This initial commit sets up a C# domain library and an xUnit test project. The smoke test loads the domain assembly and checks its target framework.
+A technical interview exercise for a coffee loyalty card. The C# domain library models stamp earning with a 60-second cooldown per card. `EarnStamp()` returns `Earned` or `CooldownActive`. The cooldown uses elapsed `TimeProvider` timestamps from the last successful stamp.
+
+The xUnit suite uses `FakeTimeProvider` for cooldown boundaries, repeated rejections, concurrent attempts, and card isolation.
 
 ## Build and test
 
@@ -14,8 +16,8 @@ dotnet build --configuration Release --no-restore
 dotnet test --configuration Release --no-build
 ```
 
-The loyalty rules, their tests, and domain coverage and mutation testing are deferred until implementation.
+Reward earning and redemption are deferred to a later phase.
 
 ## AI usage
 
-OpenAI Codex assisted with repository setup, the smoke test, CI configuration, documentation, and local verification.
+OpenAI Codex assisted with repository setup, CI configuration, stamp earning, test-driven development, documentation, and local verification.

@@ -2,5 +2,6 @@ namespace CoffeeLoyaltyCard.Domain;
 
 public enum EarnStampResult
 {
-    Earned
+    Earned,
+    CooldownActive
 }
