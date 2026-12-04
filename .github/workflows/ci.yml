@@ -14,5 +14,5 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet restore
-      - run: dotnet build --configuration Release --no-restore
-      - run: dotnet test --configuration Release --no-build
+      - run: dotnet build --configuration Release --no-restore --warnaserror
+      - run: dotnet test --configuration Release --no-build -p:CollectCoverage=true

@@ -16,9 +16,11 @@ Run these commands from the repository root. GitHub Actions runs the same comman
 
 ```sh
 dotnet restore
-dotnet build --configuration Release --no-restore
-dotnet test --configuration Release --no-build
+dotnet build --configuration Release --no-restore --warnaserror
+dotnet test --configuration Release --no-build -p:CollectCoverage=true
 ```
+
+Coverlet measures only `CoffeeLoyaltyCard.Domain`, requires 100% line and branch coverage, and writes `coverage.cobertura.xml` to the test project's `TestResults` directory.
 
 ## AI usage
 
