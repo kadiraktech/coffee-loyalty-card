@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CoffeeLoyaltyCard.Domain/CoffeeLoyaltyCard.Domain.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CoffeeLoyaltyCard.Domain.Tests/CoffeeLoyaltyCard.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

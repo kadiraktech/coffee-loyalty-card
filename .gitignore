@@ -1,0 +1,10 @@
+# .NET build and test output
+[Bb]in/
+[Oo]bj/
+[Tt]est[Rr]esults/
+
+# Local IDE files
+.vs/
+.idea/
+*.user
+*.suo
